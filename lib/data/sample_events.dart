@@ -13,7 +13,7 @@ const List<Event> sampleEvents = [
     description:
         'Experience an unforgettable night of live music, '
         'amazing performances and incredible energy.',
-    imageUrl: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a',
+    imagePath: 'assets/images/music_beyond_limits.jpg',
     accentColor: Color(0xFF9B72CF),
   ),
   Event(
@@ -26,7 +26,7 @@ const List<Event> sampleEvents = [
     description:
         'Explore emerging technologies, meet innovators and '
         'discover the future of software and artificial intelligence.',
-    imageUrl: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87',
+    imagePath: 'assets/images/future_tech_summit.jpg',
     accentColor: Color(0xFF5289D9),
   ),
   Event(
@@ -39,7 +39,7 @@ const List<Event> sampleEvents = [
     description:
         'Watch competitive football and experience the excitement '
         'of a live sporting event.',
-    imageUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211',
+    imagePath: 'assets/images/champions_football_cup.jpg',
     accentColor: Color(0xFF4EAD85),
   ),
   Event(
@@ -52,7 +52,7 @@ const List<Event> sampleEvents = [
     description:
         'Discover creative works, contemporary art and inspiring '
         'visual experiences from emerging artists.',
-    imageUrl: 'https://images.unsplash.com/photo-1531058020387-3be344556be6',
+    imagePath: 'assets/images/the_art_experience.jpg',
     accentColor: Color(0xFFD18A65),
   ),
   Event(
@@ -65,7 +65,7 @@ const List<Event> sampleEvents = [
     description:
         'Join gaming enthusiasts for competitive matches, '
         'tournaments and an exciting gaming atmosphere.',
-    imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e',
+    imagePath: 'assets/images/gaming_arena_championship.jpg',
     accentColor: Color(0xFFB16ACB),
   ),
   Event(
@@ -78,7 +78,7 @@ const List<Event> sampleEvents = [
     description:
         'Explore a variety of flavours, food stalls and culinary '
         'experiences at a lively outdoor festival.',
-    imageUrl: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4',
+    imagePath: 'assets/images/the_food_festival.jpg',
     accentColor: Color(0xFFD69B51),
   ),
 ];
