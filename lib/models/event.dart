@@ -8,7 +8,7 @@ class Event {
   final String date;
   final String price;
   final String description;
-  final String imageUrl;
+  final String imagePath;
   final Color accentColor;
 
   const Event({
@@ -19,7 +19,7 @@ class Event {
     required this.date,
     required this.price,
     required this.description,
-    required this.imageUrl,
+    required this.imagePath,
     required this.accentColor,
   });
 }

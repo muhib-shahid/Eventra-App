@@ -900,8 +900,8 @@ class EventImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.network(
-      event.imageUrl,
+    return Image.asset(
+      event.imagePath,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
         return Container(
