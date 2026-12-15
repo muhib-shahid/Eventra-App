@@ -82,9 +82,8 @@ class BookingService {
           ? 'Other'
           : categoryData['name'].toString();
 
-      final startDate = DateTime.parse(
-        eventData['starts_at'].toString(),
-      ).toLocal();
+      final startDate = DateTime.parse(eventData['starts_at'].toString())
+          .toLocal();
 
       final ticketData = row['event_ticket_types'];
 
@@ -99,16 +98,15 @@ class BookingService {
       final imageUrl = imagePath.isEmpty
           ? null
           : SupabaseService.client.storage
-              .from('event-images')
-              .getPublicUrl(imagePath);
+                .from('event-images')
+                .getPublicUrl(imagePath);
 
       final event = Event(
         id: eventData['id'].toString(),
         title: eventData['title'].toString(),
         category: category,
         location: '${eventData['venue']}, ${eventData['city']}',
-        date:
-            '${startDate.day} ${_month(startDate.month)} ${startDate.year}',
+        date: '${startDate.day} ${_month(startDate.month)} ${startDate.year}',
         price: 'Rs. ${_formatAmount(row['unit_price'])}',
         description: eventData['description']?.toString() ?? '',
         imagePath: _getLocalImage(eventData['title'].toString()),
@@ -125,9 +123,7 @@ class BookingService {
             : ticketData['name'].toString(),
         quantity: (row['quantity'] as num).toInt(),
         totalPrice: (row['total_amount'] as num).round(),
-        bookedAt: DateTime.parse(
-          row['booked_at'].toString(),
-        ).toLocal(),
+        bookedAt: DateTime.parse(row['booked_at'].toString()).toLocal(),
         status: row['status'].toString(),
         paymentStatus: payment['status']?.toString() ?? 'pending',
         paymentMethod: payment['provider']?.toString() ?? 'pay_at_venue',
@@ -142,9 +138,7 @@ class BookingService {
 
     await SupabaseService.client.rpc(
       'cancel_eventra_booking',
-      params: {
-        'p_booking_id': bookingId,
-      },
+      params: {'p_booking_id': bookingId},
     );
   }
 
@@ -176,29 +170,26 @@ class BookingService {
 
   static String _getLocalImage(String title) {
     return const {
-      'Music Beyond Limits':
-          'assets/images/music_beyond_limits.jpg',
-      'Future Tech Summit':
-          'assets/images/future_tech_summit.jpg',
-      'Champions Football Cup':
-          'assets/images/champions_football_cup.jpg',
-      'The Art Experience':
-          'assets/images/the_art_experience.jpg',
-      'Gaming Arena Championship':
-          'assets/images/gaming_arena_championship.jpg',
-      'The Food Festival':
-          'assets/images/the_food_festival.jpg',
-    }[title] ?? '';
+          'Music Beyond Limits': 'assets/images/music_beyond_limits.jpg',
+          'Future Tech Summit': 'assets/images/future_tech_summit.jpg',
+          'Champions Football Cup': 'assets/images/champions_football_cup.jpg',
+          'The Art Experience': 'assets/images/the_art_experience.jpg',
+          'Gaming Arena Championship':
+              'assets/images/gaming_arena_championship.jpg',
+          'The Food Festival': 'assets/images/the_food_festival.jpg',
+        }[title] ??
+        '';
   }
 
   static Color _getCategoryColor(String category) {
     return const {
-      'Music': Color(0xFF9B72CF),
-      'Technology': Color(0xFF5289D9),
-      'Sports': Color(0xFF4EAD85),
-      'Art': Color(0xFFD18A65),
-      'Gaming': Color(0xFFB16ACB),
-      'Food': Color(0xFFD69B51),
-    }[category] ?? const Color(0xFF9B72CF);
+          'Music': Color(0xFF9B72CF),
+          'Technology': Color(0xFF5289D9),
+          'Sports': Color(0xFF4EAD85),
+          'Art': Color(0xFFD18A65),
+          'Gaming': Color(0xFFB16ACB),
+          'Food': Color(0xFFD69B51),
+        }[category] ??
+        const Color(0xFF9B72CF);
   }
 }
