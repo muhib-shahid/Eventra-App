@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
-import 'data/sample_events.dart';
 import 'models/event.dart';
 import 'models/booking.dart';
 import 'screens/booking_screen.dart';
 import 'screens/my_bookings_screen.dart';
+import 'services/supabase_service.dart';
+import 'models/app_profile.dart';
+import 'screens/auth_gate.dart';
+import 'services/auth_service.dart';
+import 'services/event_service.dart';
 
 const Color backgroundColor = Color(0xFF101014);
 const Color surfaceColor = Color(0xFF1B1B23);
 const Color accentColor = Color(0xFFB69CFF);
 const Color secondaryTextColor = Color(0xFFAAA7B5);
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await SupabaseService.initialize();
+
   runApp(const EventraApp());
 }
 
@@ -43,7 +51,7 @@ class EventraApp extends StatelessWidget {
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         ),
       ),
-      home: const EventraHome(),
+      home: AuthGate(homeBuilder: (profile) => EventraHome(profile: profile)),
     );
   }
 }
@@ -51,7 +59,9 @@ class EventraApp extends StatelessWidget {
 // MAIN NAVIGATION
 
 class EventraHome extends StatefulWidget {
-  const EventraHome({super.key});
+  final AppProfile profile;
+
+  const EventraHome({super.key, required this.profile});
 
   @override
   State<EventraHome> createState() => _EventraHomeState();
@@ -65,20 +75,56 @@ class _EventraHomeState extends State<EventraHome> {
 
   final Set<String> favorites = {};
   final List<Booking> bookings = [];
-  final List<String> categories = [
-    'All',
-    'Music',
-    'Technology',
-    'Sports',
-    'Art',
-    'Gaming',
-    'Food',
-  ];
+  List<Event> allEvents = [];
+  List<String> categories = ['All'];
+
+  bool isLoading = true;
+  String? loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDatabaseData();
+  }
+
+  Future<void> _loadDatabaseData() async {
+    if (mounted) {
+      setState(() {
+        isLoading = true;
+        loadError = null;
+      });
+    }
+
+    try {
+      final results = await Future.wait([
+        EventService.fetchEvents(),
+        EventService.fetchCategories(),
+        EventService.fetchFavouriteEventIds(),
+      ]);
+
+      if (!mounted) return;
+
+      setState(() {
+        allEvents = results[0] as List<Event>;
+        categories = ['All', ...(results[1] as List<String>)];
+        favorites
+          ..clear()
+          ..addAll(results[2] as Set<String>);
+        isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        loadError = error.toString();
+        isLoading = false;
+      });
+    }
+  }
 
   List<Event> get filteredEvents {
-    return sampleEvents.where((event) {
-      final query = searchQuery.toLowerCase();
+    final query = searchQuery.toLowerCase().trim();
 
+    return allEvents.where((event) {
       final matchesSearch =
           event.title.toLowerCase().contains(query) ||
           event.category.toLowerCase().contains(query) ||
@@ -91,14 +137,36 @@ class _EventraHomeState extends State<EventraHome> {
     }).toList();
   }
 
-  void toggleFavorite(String eventId) {
+  Future<void> toggleFavorite(String eventId) async {
+    final wasFavorite = favorites.contains(eventId);
+
     setState(() {
-      if (favorites.contains(eventId)) {
+      if (wasFavorite) {
         favorites.remove(eventId);
       } else {
         favorites.add(eventId);
       }
     });
+
+    try {
+      if (wasFavorite) {
+        await EventService.removeFavourite(eventId);
+      } else {
+        await EventService.addFavourite(eventId);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (wasFavorite) {
+          favorites.add(eventId);
+        } else {
+          favorites.remove(eventId);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update saved event: $error')),
+      );
+    }
   }
 
   void openEvent(Event event) {
@@ -154,13 +222,14 @@ class _EventraHomeState extends State<EventraHome> {
 
   @override
   Widget build(BuildContext context) {
-    final savedEvents = sampleEvents
+    final savedEvents = allEvents
         .where((event) => favorites.contains(event.id))
         .toList();
 
     final pages = [
       HomeScreen(
         events: filteredEvents,
+        featuredEvent: allEvents.isNotEmpty ? allEvents.first : null,
         categories: categories,
         selectedCategory: selectedCategory,
         onCategoryChanged: (value) {
@@ -193,12 +262,77 @@ class _EventraHomeState extends State<EventraHome> {
         favorites: favorites,
         onFavoriteTap: toggleFavorite,
       ),
-      ProfileScreen(onBookingsTap: openMyBookings),
+      ProfileScreen(
+        profile: widget.profile,
+        onBookingsTap: openMyBookings,
+        onLogoutTap: () async {
+          try {
+            await AuthService.signOut();
+          } catch (error) {
+            if (mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Logout failed: $error')));
+            }
+          }
+        },
+      ),
     ];
 
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: selectedIndex, children: pages),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : loadError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.cloud_off, size: 48, color: secondaryTextColor),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Could not load events from Supabase',
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(loadError!, textAlign: TextAlign.center),
+                          const SizedBox(height: 18),
+                          FilledButton.icon(
+                            onPressed: _loadDatabaseData,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : allEvents.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.event_busy, size: 48, color: secondaryTextColor),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'No published events found in your database.',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 18),
+                              FilledButton.icon(
+                                onPressed: _loadDatabaseData,
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Refresh'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : IndexedStack(index: selectedIndex, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -307,6 +441,7 @@ class CategoryFilters extends StatelessWidget {
 
 class HomeScreen extends StatelessWidget {
   final List<Event> events;
+  final Event? featuredEvent;
   final List<String> categories;
   final String selectedCategory;
   final ValueChanged<String> onCategoryChanged;
@@ -318,6 +453,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.events,
+    required this.featuredEvent,
     required this.categories,
     required this.selectedCategory,
     required this.onCategoryChanged,
@@ -329,8 +465,6 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final featuredEvent = sampleEvents.first;
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
@@ -375,10 +509,13 @@ class HomeScreen extends StatelessWidget {
 
         const SizedBox(height: 13),
 
-        FeaturedEventCard(
-          event: featuredEvent,
-          onTap: () => onEventTap(featuredEvent),
-        ),
+        if (featuredEvent != null)
+          FeaturedEventCard(
+            event: featuredEvent!,
+            onTap: () => onEventTap(featuredEvent!),
+          )
+        else
+          const EmptyState(message: 'No featured event is available.'),
 
         const SizedBox(height: 28),
 
@@ -559,9 +696,16 @@ class SavedScreen extends StatelessWidget {
 // PROFILE SCREEN
 
 class ProfileScreen extends StatelessWidget {
+  final AppProfile profile;
   final VoidCallback onBookingsTap;
+  final VoidCallback onLogoutTap;
 
-  const ProfileScreen({super.key, required this.onBookingsTap});
+  const ProfileScreen({
+    super.key,
+    required this.profile,
+    required this.onBookingsTap,
+    required this.onLogoutTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -572,42 +716,91 @@ class ProfileScreen extends StatelessWidget {
           'Profile',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
         ),
+
         const SizedBox(height: 35),
-        const Center(
+
+        Center(
           child: CircleAvatar(
             radius: 43,
-            backgroundColor: Color(0xFF3A3150),
-            child: Icon(Icons.person_rounded, size: 45, color: accentColor),
+            backgroundColor: const Color(0xFF3A3150),
+            child: Text(
+              profile.fullName.isNotEmpty
+                  ? profile.fullName[0].toUpperCase()
+                  : 'U',
+              style: const TextStyle(
+                color: accentColor,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
         ),
+
         const SizedBox(height: 17),
-        const Center(
+
+        Center(
           child: Text(
-            'Eventra User',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            profile.fullName,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
         ),
+
         const SizedBox(height: 7),
-        const Center(
+
+        Center(
           child: Text(
-            'Welcome to Eventra',
-            style: TextStyle(color: secondaryTextColor),
+            profile.email,
+            style: const TextStyle(color: secondaryTextColor),
           ),
         ),
+
+        const SizedBox(height: 12),
+
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF3A3150),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              profile.role.toUpperCase(),
+              style: const TextStyle(
+                color: accentColor,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+
         const SizedBox(height: 35),
+
         ProfileOption(
           icon: Icons.confirmation_number_outlined,
           title: 'My bookings',
           onTap: onBookingsTap,
         ),
+
         const ProfileOption(
           icon: Icons.person_outline,
           title: 'Personal information',
         ),
+
         const ProfileOption(icon: Icons.settings_outlined, title: 'Settings'),
+
         const ProfileOption(
           icon: Icons.help_outline,
           title: 'Help and support',
+        ),
+
+        const SizedBox(height: 25),
+
+        ProfileOption(
+          icon: Icons.logout_rounded,
+          title: 'Sign out',
+          onTap: onLogoutTap,
         ),
       ],
     );
@@ -898,24 +1091,46 @@ class EventImage extends StatelessWidget {
 
   const EventImage({super.key, required this.event});
 
+  Widget _placeholder() {
+    return Container(
+      color: event.accentColor.withValues(alpha: 0.2),
+      child: Center(
+        child: Icon(Icons.event_rounded, color: event.accentColor, size: 55),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      event.imagePath,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) {
-        return Container(
-          color: event.accentColor.withValues(alpha: 0.2),
-          child: Center(
-            child: Icon(
-              Icons.event_rounded,
-              color: event.accentColor,
-              size: 55,
-            ),
-          ),
-        );
-      },
-    );
+    if (event.imageUrl != null && event.imageUrl!.isNotEmpty) {
+      return Image.network(
+        event.imageUrl!,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (context, error, stackTrace) {
+          if (event.imagePath.isNotEmpty) {
+            return Image.asset(
+              event.imagePath,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              errorBuilder: (_, _, _) => _placeholder(),
+            );
+          }
+          return _placeholder();
+        },
+      );
+    }
+
+    if (event.imagePath.isNotEmpty) {
+      return Image.asset(
+        event.imagePath,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        errorBuilder: (_, _, _) => _placeholder(),
+      );
+    }
+
+    return _placeholder();
   }
 }
 
