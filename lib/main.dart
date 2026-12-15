@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'models/event.dart';
-import 'models/booking.dart';
 import 'screens/booking_screen.dart';
 import 'screens/my_bookings_screen.dart';
 import 'services/supabase_service.dart';
@@ -17,9 +16,7 @@ const Color secondaryTextColor = Color(0xFFAAA7B5);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await SupabaseService.initialize();
-
   runApp(const EventraApp());
 }
 
@@ -69,12 +66,10 @@ class EventraHome extends StatefulWidget {
 
 class _EventraHomeState extends State<EventraHome> {
   int selectedIndex = 0;
-
   String searchQuery = '';
   String selectedCategory = 'All';
 
   final Set<String> favorites = {};
-  final List<Booking> bookings = [];
   List<Event> allEvents = [];
   List<String> categories = ['All'];
 
@@ -156,6 +151,7 @@ class _EventraHomeState extends State<EventraHome> {
       }
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         if (wasFavorite) {
           favorites.add(eventId);
@@ -163,6 +159,7 @@ class _EventraHomeState extends State<EventraHome> {
           favorites.remove(eventId);
         }
       });
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not update saved event: $error')),
       );
@@ -185,37 +182,22 @@ class _EventraHomeState extends State<EventraHome> {
     });
   }
 
+  // Open the booking screen. Booking creation is handled by BookingService.
   void openBooking(Event event) {
-    Navigator.push<Booking>(
+    Navigator.push<void>(
       context,
-      MaterialPageRoute(builder: (_) => BookingScreen(event: event)),
-    ).then((booking) {
-      if (booking != null && mounted) {
-        setState(() {
-          bookings.add(booking);
-        });
-      }
-    });
+      MaterialPageRoute(
+        builder: (_) => BookingScreen(event: event),
+      ),
+    );
   }
 
+  // Bookings are fetched from Supabase in MyBookingsScreen.
   void openMyBookings() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => MyBookingsScreen(
-          bookings: List.unmodifiable(bookings),
-          onCancel: (bookingId) {
-            setState(() {
-              final index = bookings.indexWhere(
-                (booking) => booking.id == bookingId,
-              );
-
-              if (index != -1) {
-                bookings[index] = bookings[index].copyWith(isCancelled: true);
-              }
-            });
-          },
-        ),
+        builder: (_) => const MyBookingsScreen(),
       ),
     );
   }
@@ -270,9 +252,9 @@ class _EventraHomeState extends State<EventraHome> {
             await AuthService.signOut();
           } catch (error) {
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('Logout failed: $error')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Logout failed: $error')),
+              );
             }
           }
         },
@@ -290,11 +272,18 @@ class _EventraHomeState extends State<EventraHome> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.cloud_off, size: 48, color: secondaryTextColor),
+                          const Icon(
+                            Icons.cloud_off,
+                            size: 48,
+                            color: secondaryTextColor,
+                          ),
                           const SizedBox(height: 14),
                           const Text(
                             'Could not load events from Supabase',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
@@ -316,7 +305,11 @@ class _EventraHomeState extends State<EventraHome> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.event_busy, size: 48, color: secondaryTextColor),
+                              const Icon(
+                                Icons.event_busy,
+                                size: 48,
+                                color: secondaryTextColor,
+                              ),
                               const SizedBox(height: 14),
                               const Text(
                                 'No published events found in your database.',
@@ -332,7 +325,10 @@ class _EventraHomeState extends State<EventraHome> {
                           ),
                         ),
                       )
-                    : IndexedStack(index: selectedIndex, children: pages),
+                    : IndexedStack(
+                        index: selectedIndex,
+                        children: pages,
+                      ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -486,7 +482,10 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(height: 5),
                   Text(
                     'Discover experiences.',
-                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -498,17 +497,11 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 25),
-
         EventSearchField(onChanged: onSearchChanged),
-
         const SizedBox(height: 27),
-
         const SectionHeading(title: 'Featured event'),
-
         const SizedBox(height: 13),
-
         if (featuredEvent != null)
           FeaturedEventCard(
             event: featuredEvent!,
@@ -516,28 +509,20 @@ class HomeScreen extends StatelessWidget {
           )
         else
           const EmptyState(message: 'No featured event is available.'),
-
         const SizedBox(height: 28),
-
         const SectionHeading(title: 'Explore categories'),
-
         const SizedBox(height: 13),
-
         CategoryFilters(
           categories: categories,
           selectedCategory: selectedCategory,
           onChanged: onCategoryChanged,
         ),
-
         const SizedBox(height: 28),
-
         SectionHeading(
           title: 'Upcoming events',
           trailing: ' ${events.length} found',
         ),
-
         const SizedBox(height: 14),
-
         if (events.isEmpty)
           const EmptyState(
             message: 'No events found. Try another search or category.',
@@ -598,26 +583,19 @@ class ExploreScreen extends StatelessWidget {
           style: TextStyle(color: secondaryTextColor),
         ),
         const SizedBox(height: 23),
-
         EventSearchField(onChanged: onSearchChanged),
-
         const SizedBox(height: 20),
-
         CategoryFilters(
           categories: categories,
           selectedCategory: selectedCategory,
           onChanged: onCategoryChanged,
         ),
-
         const SizedBox(height: 25),
-
         SectionHeading(
           title: 'All events',
           trailing: ' ${events.length} found',
         ),
-
         const SizedBox(height: 15),
-
         if (events.isEmpty)
           const EmptyState(
             message: 'No matching events. Try changing your filters.',
@@ -670,7 +648,6 @@ class SavedScreen extends StatelessWidget {
           style: TextStyle(color: secondaryTextColor),
         ),
         const SizedBox(height: 25),
-
         if (events.isEmpty)
           const EmptyState(
             icon: Icons.bookmark_border_rounded,
@@ -716,9 +693,7 @@ class ProfileScreen extends StatelessWidget {
           'Profile',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
         ),
-
         const SizedBox(height: 35),
-
         Center(
           child: CircleAvatar(
             radius: 43,
@@ -735,27 +710,24 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: 17),
-
         Center(
           child: Text(
             profile.fullName,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-
         const SizedBox(height: 7),
-
         Center(
           child: Text(
             profile.email,
             style: const TextStyle(color: secondaryTextColor),
           ),
         ),
-
         const SizedBox(height: 12),
-
         Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
@@ -774,29 +746,25 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(height: 35),
-
         ProfileOption(
           icon: Icons.confirmation_number_outlined,
           title: 'My bookings',
           onTap: onBookingsTap,
         ),
-
         const ProfileOption(
           icon: Icons.person_outline,
           title: 'Personal information',
         ),
-
-        const ProfileOption(icon: Icons.settings_outlined, title: 'Settings'),
-
+        const ProfileOption(
+          icon: Icons.settings_outlined,
+          title: 'Settings',
+        ),
         const ProfileOption(
           icon: Icons.help_outline,
           title: 'Help and support',
         ),
-
         const SizedBox(height: 25),
-
         ProfileOption(
           icon: Icons.logout_rounded,
           title: 'Sign out',
@@ -851,13 +819,19 @@ class SectionHeading extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         if (trailing != null)
           Text(
             trailing!,
-            style: const TextStyle(color: secondaryTextColor, fontSize: 12),
+            style: const TextStyle(
+              color: secondaryTextColor,
+              fontSize: 12,
+            ),
           ),
       ],
     );
@@ -1095,7 +1069,11 @@ class EventImage extends StatelessWidget {
     return Container(
       color: event.accentColor.withValues(alpha: 0.2),
       child: Center(
-        child: Icon(Icons.event_rounded, color: event.accentColor, size: 55),
+        child: Icon(
+          Icons.event_rounded,
+          color: event.accentColor,
+          size: 55,
+        ),
       ),
     );
   }
@@ -1213,7 +1191,10 @@ class EventDetailsScreen extends StatelessWidget {
                   const SizedBox(height: 30),
                   const Text(
                     'About this event',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -1228,7 +1209,7 @@ class EventDetailsScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      onPressed: () => onBookTap(),
+                      onPressed: onBookTap,
                       style: FilledButton.styleFrom(
                         backgroundColor: accentColor,
                         foregroundColor: Colors.black,
@@ -1271,7 +1252,10 @@ class DetailRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+            ),
           ),
         ),
       ],
@@ -1302,7 +1286,10 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: secondaryTextColor, height: 1.5),
+            style: const TextStyle(
+              color: secondaryTextColor,
+              height: 1.5,
+            ),
           ),
         ],
       ),
