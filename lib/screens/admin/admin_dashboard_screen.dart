@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-
+import 'admin_organizer_screen.dart';
 import '../../models/app_profile.dart';
 import '../../services/admin_event_service.dart';
 import 'admin_event_form_screen.dart';
+import 'admin_organizer_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final AppProfile profile;
@@ -272,6 +273,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       appBar: AppBar(
         title: const Text('Admin dashboard'),
         actions: [
+          IconButton(
+  tooltip: 'Organizer applications',
+  icon: const Icon(Icons.business_center_outlined),
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AdminOrganizerScreen(profile: widget.profile),
+      ),
+    );
+  },
+),
           IconButton(
             onPressed: _loadEvents,
             icon: const Icon(Icons.refresh),
