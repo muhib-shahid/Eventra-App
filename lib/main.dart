@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'models/event.dart';
 import 'screens/booking_screen.dart';
 import 'screens/my_bookings_screen.dart';
@@ -9,6 +8,8 @@ import 'screens/auth_gate.dart';
 import 'services/auth_service.dart';
 import 'services/event_service.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
+import 'screens/organizer/organizer_dashboard_screen.dart';
+import 'screens/admin/admin_organizer_screen.dart';
 
 const Color backgroundColor = Color(0xFF101014);
 const Color surfaceColor = Color(0xFF1B1B23);
@@ -208,6 +209,15 @@ class _EventraHomeState extends State<EventraHome> {
     );
   }
 
+  void openOrganizerDashboard() {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => OrganizerDashboardScreen(profile: widget.profile),
+    ),
+  );
+}
+
   @override
   Widget build(BuildContext context) {
     final savedEvents = allEvents
@@ -253,6 +263,9 @@ class _EventraHomeState extends State<EventraHome> {
       ProfileScreen(
         profile: widget.profile,
         onBookingsTap: openMyBookings,
+        onOrganizerTap: (widget.profile.isUser || widget.profile.isOrganizer)
+    ? openOrganizerDashboard
+    : null,
         onAdminTap: widget.profile.isAdmin ? openAdminDashboard : null,
         onLogoutTap: () async {
           try {
@@ -678,12 +691,14 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onBookingsTap;
   final VoidCallback onLogoutTap;
   final VoidCallback? onAdminTap;
+  final VoidCallback? onOrganizerTap;
 
   const ProfileScreen({
     super.key,
     required this.profile,
     required this.onBookingsTap,
     this.onAdminTap,
+    this.onOrganizerTap,
     required this.onLogoutTap,
   });
 
@@ -752,6 +767,14 @@ class ProfileScreen extends StatelessWidget {
           title: 'My bookings',
           onTap: onBookingsTap,
         ),
+        if (profile.isUser || profile.isOrganizer)
+  ProfileOption(
+    icon: Icons.event_available_outlined,
+    title: profile.isOrganizer
+        ? 'Organizer dashboard'
+        : 'Organizer application',
+    onTap: onOrganizerTap,
+  ),
         if (profile.isAdmin)
           ProfileOption(
             icon: Icons.admin_panel_settings_outlined,
