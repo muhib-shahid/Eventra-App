@@ -2,29 +2,28 @@ import 'event.dart';
 
 class Booking {
   final String id;
+  final String reference;
   final Event event;
+  final String ticketName;
   final int quantity;
   final int totalPrice;
   final DateTime bookedAt;
-  final bool isCancelled;
+  final String status;
+  final String paymentStatus;
+  final String paymentMethod;
 
   const Booking({
     required this.id,
+    required this.reference,
     required this.event,
+    required this.ticketName,
     required this.quantity,
     required this.totalPrice,
     required this.bookedAt,
-    this.isCancelled = false,
+    required this.status,
+    required this.paymentStatus,
+    required this.paymentMethod,
   });
 
-  Booking copyWith({bool? isCancelled}) {
-    return Booking(
-      id: id,
-      event: event,
-      quantity: quantity,
-      totalPrice: totalPrice,
-      bookedAt: bookedAt,
-      isCancelled: isCancelled ?? this.isCancelled,
-    );
-  }
+  bool get isCancelled => status == 'cancelled';
 }
