@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/event.dart';
 import 'auth_service.dart';
 import 'supabase_service.dart';
@@ -12,9 +13,7 @@ class EventService {
         .select('id, name')
         .order('id');
 
-    return (rows as List)
-        .map((row) => row['name'].toString())
-        .toList();
+    return (rows as List).map((row) => row['name'].toString()).toList();
   }
 
   static Future<List<Event>> fetchEvents() async {
@@ -52,15 +51,14 @@ class EventService {
           : 'Rs. ${_formatPrice(prices.first)}';
 
       final start = DateTime.parse(row['starts_at'].toString()).toLocal();
-      final dateText =
-          '${start.day} ${_monthName(start.month)} ${start.year}';
+      final dateText = '${start.day} ${_monthName(start.month)} ${start.year}';
 
       final storagePath = row['image_path']?.toString();
       final imageUrl = storagePath == null || storagePath.isEmpty
           ? null
           : SupabaseService.client.storage
-              .from(imageBucket)
-              .getPublicUrl(storagePath);
+                .from(imageBucket)
+                .getPublicUrl(storagePath);
 
       return Event(
         id: row['id'].toString(),
@@ -86,9 +84,7 @@ class EventService {
         .select('event_id')
         .eq('user_id', userId);
 
-    return (rows as List)
-        .map((row) => row['event_id'].toString())
-        .toSet();
+    return (rows as List).map((row) => row['event_id'].toString()).toSet();
   }
 
   static Future<void> addFavourite(String eventId) async {
@@ -121,8 +117,18 @@ class EventService {
 
   static String _monthName(int month) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return months[month - 1];
   }
@@ -133,7 +139,8 @@ class EventService {
       'Future Tech Summit': 'assets/images/future_tech_summit.jpg',
       'Champions Football Cup': 'assets/images/champions_football_cup.jpg',
       'The Art Experience': 'assets/images/the_art_experience.jpg',
-      'Gaming Arena Championship': 'assets/images/gaming_arena_championship.jpg',
+      'Gaming Arena Championship':
+          'assets/images/gaming_arena_championship.jpg',
       'The Food Festival': 'assets/images/the_food_festival.jpg',
     };
     return assets[title] ?? '';
@@ -141,13 +148,20 @@ class EventService {
 
   static Color _categoryColor(String category) {
     switch (category) {
-      case 'Music': return const Color(0xFF9B72CF);
-      case 'Technology': return const Color(0xFF5289D9);
-      case 'Sports': return const Color(0xFF4EAD85);
-      case 'Art': return const Color(0xFFD18A65);
-      case 'Gaming': return const Color(0xFFB16ACB);
-      case 'Food': return const Color(0xFFD69B51);
-      default: return const Color(0xFF9B72CF);
+      case 'Music':
+        return const Color(0xFF9B72CF);
+      case 'Technology':
+        return const Color(0xFF5289D9);
+      case 'Sports':
+        return const Color(0xFF4EAD85);
+      case 'Art':
+        return const Color(0xFFD18A65);
+      case 'Gaming':
+        return const Color(0xFFB16ACB);
+      case 'Food':
+        return const Color(0xFFD69B51);
+      default:
+        return const Color(0xFF9B72CF);
     }
   }
 }

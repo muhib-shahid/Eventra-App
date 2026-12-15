@@ -9,10 +9,7 @@ const Color bookingSurface = Color(0xFF1B1B23);
 class BookingScreen extends StatefulWidget {
   final Event event;
 
-  const BookingScreen({
-    super.key,
-    required this.event,
-  });
+  const BookingScreen({super.key, required this.event});
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -38,9 +35,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> loadTickets() async {
     try {
-      final data = await BookingService.fetchTicketTypes(
-        widget.event.id,
-      );
+      final data = await BookingService.fetchTicketTypes(widget.event.id);
 
       if (!mounted) return;
 
@@ -116,11 +111,8 @@ class _BookingScreenState extends State<BookingScreen> {
         submitting = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Booking failed: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Booking failed: $e')));
     }
   }
 
@@ -131,236 +123,192 @@ class _BookingScreenState extends State<BookingScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Book tickets'),
-      ),
+      appBar: AppBar(title: const Text('Book tickets')),
       body: loading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 14),
-                        FilledButton(
-                          onPressed: loadTickets,
-                          child: const Text('Retry'),
-                        ),
-                      ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      onPressed: loadTickets,
+                      child: const Text('Retry'),
                     ),
+                  ],
+                ),
+              ),
+            )
+          : tickets.isEmpty
+          ? const Center(child: Text('No tickets are currently available.'))
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                eventImage(),
+
+                const SizedBox(height: 20),
+
+                Text(
+                  widget.event.title,
+                  style: const TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
                   ),
-                )
-              : tickets.isEmpty
-                  ? const Center(
-                      child: Text('No tickets are currently available.'),
-                    )
-                  : ListView(
-                      padding: const EdgeInsets.all(20),
-                      children: [
-                        eventImage(),
+                ),
 
-                        const SizedBox(height: 20),
+                const SizedBox(height: 8),
 
-                        Text(
-                          widget.event.title,
-                          style: const TextStyle(
-                            fontSize: 23,
-                            fontWeight: FontWeight.bold,
-                          ),
+                Text(
+                  '${widget.event.date} • ${widget.event.location}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+
+                const SizedBox(height: 26),
+
+                const Text(
+                  'Select ticket type',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 12),
+
+                DropdownButtonFormField<String>(
+                  initialValue: ticketId,
+                  decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: bookingSurface,
+                    border: OutlineInputBorder(),
+                  ),
+                  items: tickets.map((ticket) {
+                    final price = (ticket['price'] as num).round();
+
+                    return DropdownMenuItem<String>(
+                      value: ticket['id'].toString(),
+                      child: Text('${ticket['name']} — Rs. ${money(price)}'),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      ticketId = value;
+                      quantity = 1;
+                    });
+                  },
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  '$availableTickets tickets available',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+
+                const SizedBox(height: 25),
+
+                const Text(
+                  'Quantity',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                ),
+
+                const SizedBox(height: 10),
+
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: bookingSurface,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        onPressed: quantity > 1
+                            ? () {
+                                setState(() {
+                                  quantity--;
+                                });
+                              }
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                        color: bookingAccent,
+                      ),
+
+                      Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
                         ),
+                      ),
 
-                        const SizedBox(height: 8),
+                      IconButton(
+                        onPressed: quantity < 10 && quantity < availableTickets
+                            ? () {
+                                setState(() {
+                                  quantity++;
+                                });
+                              }
+                            : null,
+                        icon: const Icon(Icons.add_circle_outline),
+                        color: bookingAccent,
+                      ),
+                    ],
+                  ),
+                ),
 
-                        Text(
-                          '${widget.event.date} • ${widget.event.location}',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                          ),
-                        ),
+                const SizedBox(height: 25),
 
-                        const SizedBox(height: 26),
+                priceRow('Ticket price', 'Rs. ${money(unitPrice)}'),
 
-                        const Text(
-                          'Select ticket type',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                const SizedBox(height: 10),
 
-                        const SizedBox(height: 12),
+                priceRow('Quantity', '$quantity'),
 
-                        DropdownButtonFormField<String>(
-                          initialValue: ticketId,
-                          decoration: const InputDecoration(
-                            filled: true,
-                            fillColor: bookingSurface,
-                            border: OutlineInputBorder(),
-                          ),
-                          items: tickets.map((ticket) {
-                            final price = (ticket['price'] as num).round();
+                const Divider(height: 28),
 
-                            return DropdownMenuItem<String>(
-                              value: ticket['id'].toString(),
-                              child: Text(
-                                '${ticket['name']} — Rs. ${money(price)}',
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              ticketId = value;
-                              quantity = 1;
-                            });
-                          },
-                        ),
+                priceRow('Total amount', 'Rs. ${money(total)}', bold: true),
 
-                        const SizedBox(height: 8),
+                const SizedBox(height: 20),
 
-                        Text(
-                          '$availableTickets tickets available',
-                          style: const TextStyle(
-                            color: Colors.white60,
-                            fontSize: 12,
-                          ),
-                        ),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: bookingSurface,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Text(
+                    'Payment is not collected in the app. '
+                    'Your reservation will be confirmed and '
+                    'payment will be due at the venue.',
+                    style: TextStyle(color: Colors.white70, height: 1.4),
+                  ),
+                ),
 
-                        const SizedBox(height: 25),
+                const SizedBox(height: 22),
 
-                        const Text(
-                          'Quantity',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: bookingSurface,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                onPressed: quantity > 1
-                                    ? () {
-                                        setState(() {
-                                          quantity--;
-                                        });
-                                      }
-                                    : null,
-                                icon: const Icon(
-                                  Icons.remove_circle_outline,
-                                ),
-                                color: bookingAccent,
-                              ),
-
-                              Text(
-                                '$quantity',
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                              IconButton(
-                                onPressed: quantity < 10 &&
-                                        quantity < availableTickets
-                                    ? () {
-                                        setState(() {
-                                          quantity++;
-                                        });
-                                      }
-                                    : null,
-                                icon: const Icon(
-                                  Icons.add_circle_outline,
-                                ),
-                                color: bookingAccent,
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 25),
-
-                        priceRow(
-                          'Ticket price',
-                          'Rs. ${money(unitPrice)}',
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        priceRow(
-                          'Quantity',
-                          '$quantity',
-                        ),
-
-                        const Divider(height: 28),
-
-                        priceRow(
-                          'Total amount',
-                          'Rs. ${money(total)}',
-                          bold: true,
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: bookingSurface,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: const Text(
-                            'Payment is not collected in the app. '
-                            'Your reservation will be confirmed and '
-                            'payment will be due at the venue.',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 22),
-
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: submitting ? null : reserve,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: bookingAccent,
-                              foregroundColor: Colors.black,
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 16,
-                              ),
-                            ),
-                            child: submitting
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text('Reserve and pay at venue'),
-                          ),
-                        ),
-                      ],
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: submitting ? null : reserve,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: bookingAccent,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
+                    child: submitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Reserve and pay at venue'),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -372,7 +320,7 @@ class _BookingScreenState extends State<BookingScreen> {
           widget.event.imageUrl!,
           height: 185,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => imageFallback(),
+          errorBuilder: (_, _, _) => imageFallback(),
         ),
       );
     }
@@ -384,7 +332,7 @@ class _BookingScreenState extends State<BookingScreen> {
           widget.event.imagePath,
           height: 185,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => imageFallback(),
+          errorBuilder: (_, _, _) => imageFallback(),
         ),
       );
     }
@@ -397,28 +345,18 @@ class _BookingScreenState extends State<BookingScreen> {
       height: 185,
       color: bookingSurface,
       child: const Center(
-        child: Icon(
-          Icons.event,
-          size: 55,
-          color: bookingAccent,
-        ),
+        child: Icon(Icons.event, size: 55, color: bookingAccent),
       ),
     );
   }
 
-  Widget priceRow(
-    String label,
-    String value, {
-    bool bold = false,
-  }) {
+  Widget priceRow(String label, String value, {bool bold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: bold ? Colors.white : Colors.white70,
-          ),
+          style: TextStyle(color: bold ? Colors.white : Colors.white70),
         ),
         Text(
           value,
@@ -455,10 +393,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
             const Text(
               'Reservation confirmed',
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 10),
@@ -467,9 +402,7 @@ class _BookingScreenState extends State<BookingScreen> {
               'Your reservation has been saved. '
               'No online payment has been made.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white70,
-              ),
+              style: TextStyle(color: Colors.white70),
             ),
 
             const SizedBox(height: 26),
@@ -499,20 +432,14 @@ class _BookingScreenState extends State<BookingScreen> {
                     data['booking_reference'].toString(),
                   ),
 
-                  confirmationRow(
-                    'Tickets',
-                    data['quantity'].toString(),
-                  ),
+                  confirmationRow('Tickets', data['quantity'].toString()),
 
                   confirmationRow(
                     'Total due',
                     'Rs. ${money((data['total_amount'] as num).round())}',
                   ),
 
-                  confirmationRow(
-                    'Payment',
-                    'Pay at venue — pending',
-                  ),
+                  confirmationRow('Payment', 'Pay at venue — pending'),
                 ],
               ),
             ),
@@ -544,12 +471,7 @@ class _BookingScreenState extends State<BookingScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white60,
-              ),
-            ),
+            child: Text(label, style: const TextStyle(color: Colors.white60)),
           ),
 
           const SizedBox(width: 10),
@@ -558,9 +480,7 @@ class _BookingScreenState extends State<BookingScreen> {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

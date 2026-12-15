@@ -8,6 +8,7 @@ import 'models/app_profile.dart';
 import 'screens/auth_gate.dart';
 import 'services/auth_service.dart';
 import 'services/event_service.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
 
 const Color backgroundColor = Color(0xFF101014);
 const Color surfaceColor = Color(0xFF1B1B23);
@@ -186,9 +187,7 @@ class _EventraHomeState extends State<EventraHome> {
   void openBooking(Event event) {
     Navigator.push<void>(
       context,
-      MaterialPageRoute(
-        builder: (_) => BookingScreen(event: event),
-      ),
+      MaterialPageRoute(builder: (_) => BookingScreen(event: event)),
     );
   }
 
@@ -196,8 +195,15 @@ class _EventraHomeState extends State<EventraHome> {
   void openMyBookings() {
     Navigator.push(
       context,
+      MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+    );
+  }
+
+  void openAdminDashboard() {
+    Navigator.push(
+      context,
       MaterialPageRoute(
-        builder: (_) => const MyBookingsScreen(),
+        builder: (_) => AdminDashboardScreen(profile: widget.profile),
       ),
     );
   }
@@ -247,14 +253,15 @@ class _EventraHomeState extends State<EventraHome> {
       ProfileScreen(
         profile: widget.profile,
         onBookingsTap: openMyBookings,
+        onAdminTap: widget.profile.isAdmin ? openAdminDashboard : null,
         onLogoutTap: () async {
           try {
             await AuthService.signOut();
           } catch (error) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Logout failed: $error')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Logout failed: $error')));
             }
           }
         },
@@ -266,69 +273,66 @@ class _EventraHomeState extends State<EventraHome> {
         child: isLoading
             ? const Center(child: CircularProgressIndicator())
             : loadError != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.cloud_off,
-                            size: 48,
-                            color: secondaryTextColor,
-                          ),
-                          const SizedBox(height: 14),
-                          const Text(
-                            'Could not load events from Supabase',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(loadError!, textAlign: TextAlign.center),
-                          const SizedBox(height: 18),
-                          FilledButton.icon(
-                            onPressed: _loadDatabaseData,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text('Try again'),
-                          ),
-                        ],
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.cloud_off,
+                        size: 48,
+                        color: secondaryTextColor,
                       ),
-                    ),
-                  )
-                : allEvents.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.event_busy,
-                                size: 48,
-                                color: secondaryTextColor,
-                              ),
-                              const SizedBox(height: 14),
-                              const Text(
-                                'No published events found in your database.',
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 18),
-                              FilledButton.icon(
-                                onPressed: _loadDatabaseData,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Refresh'),
-                              ),
-                            ],
-                          ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Could not load events from Supabase',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
                         ),
-                      )
-                    : IndexedStack(
-                        index: selectedIndex,
-                        children: pages,
+                        textAlign: TextAlign.center,
                       ),
+                      const SizedBox(height: 8),
+                      Text(loadError!, textAlign: TextAlign.center),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _loadDatabaseData,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : allEvents.isEmpty
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.event_busy,
+                        size: 48,
+                        color: secondaryTextColor,
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'No published events found in your database.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: _loadDatabaseData,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Refresh'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : IndexedStack(index: selectedIndex, children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -482,10 +486,7 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(height: 5),
                   Text(
                     'Discover experiences.',
-                    style: TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -676,11 +677,13 @@ class ProfileScreen extends StatelessWidget {
   final AppProfile profile;
   final VoidCallback onBookingsTap;
   final VoidCallback onLogoutTap;
+  final VoidCallback? onAdminTap;
 
   const ProfileScreen({
     super.key,
     required this.profile,
     required this.onBookingsTap,
+    this.onAdminTap,
     required this.onLogoutTap,
   });
 
@@ -714,10 +717,7 @@ class ProfileScreen extends StatelessWidget {
         Center(
           child: Text(
             profile.fullName,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(height: 7),
@@ -752,14 +752,17 @@ class ProfileScreen extends StatelessWidget {
           title: 'My bookings',
           onTap: onBookingsTap,
         ),
+        if (profile.isAdmin)
+          ProfileOption(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Admin dashboard',
+            onTap: onAdminTap,
+          ),
         const ProfileOption(
           icon: Icons.person_outline,
           title: 'Personal information',
         ),
-        const ProfileOption(
-          icon: Icons.settings_outlined,
-          title: 'Settings',
-        ),
+        const ProfileOption(icon: Icons.settings_outlined, title: 'Settings'),
         const ProfileOption(
           icon: Icons.help_outline,
           title: 'Help and support',
@@ -819,19 +822,13 @@ class SectionHeading extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
         ),
         if (trailing != null)
           Text(
             trailing!,
-            style: const TextStyle(
-              color: secondaryTextColor,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: secondaryTextColor, fontSize: 12),
           ),
       ],
     );
@@ -1069,11 +1066,7 @@ class EventImage extends StatelessWidget {
     return Container(
       color: event.accentColor.withValues(alpha: 0.2),
       child: Center(
-        child: Icon(
-          Icons.event_rounded,
-          color: event.accentColor,
-          size: 55,
-        ),
+        child: Icon(Icons.event_rounded, color: event.accentColor, size: 55),
       ),
     );
   }
@@ -1191,10 +1184,7 @@ class EventDetailsScreen extends StatelessWidget {
                   const SizedBox(height: 30),
                   const Text(
                     'About this event',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -1252,10 +1242,7 @@ class DetailRow extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
           ),
         ),
       ],
@@ -1286,10 +1273,7 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: secondaryTextColor,
-              height: 1.5,
-            ),
+            style: const TextStyle(color: secondaryTextColor, height: 1.5),
           ),
         ],
       ),

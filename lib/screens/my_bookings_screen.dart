@@ -99,11 +99,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         cancelling.remove(booking.id);
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Booking cancelled.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Booking cancelled.')));
     } catch (e) {
       if (!mounted) return;
 
@@ -111,11 +108,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         cancelling.remove(booking.id);
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Cancellation failed: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Cancellation failed: $e')));
     }
   }
 
@@ -125,88 +119,78 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       appBar: AppBar(
         title: const Text('My bookings'),
         actions: [
-          IconButton(
-            onPressed: loadBookings,
-            icon: const Icon(Icons.refresh),
-          ),
+          IconButton(onPressed: loadBookings, icon: const Icon(Icons.refresh)),
         ],
       ),
       body: loading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                        ),
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error!, textAlign: TextAlign.center),
 
-                        const SizedBox(height: 14),
+                    const SizedBox(height: 14),
 
-                        FilledButton(
-                          onPressed: loadBookings,
-                          child: const Text('Try again'),
-                        ),
-                      ],
+                    FilledButton(
+                      onPressed: loadBookings,
+                      child: const Text('Try again'),
                     ),
-                  ),
-                )
-              : bookings.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(30),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.confirmation_number_outlined,
-                              size: 65,
-                              color: Colors.white38,
-                            ),
+                  ],
+                ),
+              ),
+            )
+          : bookings.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(30),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.confirmation_number_outlined,
+                      size: 65,
+                      color: Colors.white38,
+                    ),
 
-                            SizedBox(height: 18),
+                    SizedBox(height: 18),
 
-                            Text(
-                              'No bookings yet',
-                              style: TextStyle(
-                                fontSize: 21,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            SizedBox(height: 8),
-
-                            Text(
-                              'Your reservations will appear here '
-                              'after you book an event.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white60,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: loadBookings,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: bookings.length,
-                        separatorBuilder: (_, __) {
-                          return const SizedBox(height: 14);
-                        },
-                        itemBuilder: (context, index) {
-                          return bookingCard(bookings[index]);
-                        },
+                    Text(
+                      'No bookings yet',
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+
+                    SizedBox(height: 8),
+
+                    Text(
+                      'Your reservations will appear here '
+                      'after you book an event.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white60),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: loadBookings,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: bookings.length,
+                separatorBuilder: (_, _) {
+                  return const SizedBox(height: 14);
+                },
+                itemBuilder: (context, index) {
+                  return bookingCard(bookings[index]);
+                },
+              ),
+            ),
     );
   }
 
@@ -237,9 +221,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 Text(
                   cancelled ? 'Cancelled' : 'Confirmed',
                   style: TextStyle(
-                    color: cancelled
-                        ? Colors.redAccent
-                        : Colors.greenAccent,
+                    color: cancelled ? Colors.redAccent : Colors.greenAccent,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -251,9 +233,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
             Text(
               booking.event.date,
-              style: const TextStyle(
-                color: Colors.white70,
-              ),
+              style: const TextStyle(color: Colors.white70),
             ),
 
             const SizedBox(height: 8),
@@ -284,12 +264,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               cancelled
                   ? 'Payment: No payment collected'
                   : paid
-                      ? 'Payment: Paid'
-                      : 'Payment: Pay at venue — not collected online',
+                  ? 'Payment: Paid'
+                  : 'Payment: Pay at venue — not collected online',
               style: TextStyle(
-                color: paid
-                    ? Colors.greenAccent
-                    : Colors.orangeAccent,
+                color: paid ? Colors.greenAccent : Colors.orangeAccent,
                 fontSize: 12,
               ),
             ),
@@ -305,9 +283,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(
                           Icons.cancel_outlined,
@@ -315,9 +291,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         ),
                   label: const Text(
                     'Cancel booking',
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                    ),
+                    style: TextStyle(color: Colors.redAccent),
                   ),
                 ),
               ),
