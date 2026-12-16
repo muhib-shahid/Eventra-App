@@ -10,6 +10,10 @@ import 'services/event_service.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'screens/organizer/organizer_dashboard_screen.dart';
 import 'screens/admin/admin_organizer_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'screens/personal_information_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/help_support_screen.dart';
 
 const Color backgroundColor = Color(0xFF101014);
 const Color surfaceColor = Color(0xFF1B1B23);
@@ -19,6 +23,17 @@ const Color secondaryTextColor = Color(0xFFAAA7B5);
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SupabaseService.initialize();
+  // try {
+  //   await Supabase.instance.client.auth.updateUser(
+  //     UserAttributes(
+  //       password: '12345678910',
+  //     ),
+  //   );
+
+  //   print('Password changed successfully.');
+  // } catch (e) {
+  //   print('Password change failed: $e');
+  // }
   runApp(const EventraApp());
 }
 
@@ -686,6 +701,7 @@ class SavedScreen extends StatelessWidget {
 
 // PROFILE SCREEN
 
+
 class ProfileScreen extends StatelessWidget {
   final AppProfile profile;
   final VoidCallback onBookingsTap;
@@ -701,6 +717,36 @@ class ProfileScreen extends StatelessWidget {
     this.onOrganizerTap,
     required this.onLogoutTap,
   });
+
+  void _openPersonalInformation(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PersonalInformationScreen(profile: profile),
+      ),
+    );
+  }
+
+  void _openSettings(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SettingsScreen(
+          profile: profile,
+          onLogoutTap: onLogoutTap,
+        ),
+      ),
+    );
+  }
+
+  void _openHelpSupport(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const HelpSupportScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -732,7 +778,10 @@ class ProfileScreen extends StatelessWidget {
         Center(
           child: Text(
             profile.fullName,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
         const SizedBox(height: 7),
@@ -745,7 +794,10 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Center(
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 7,
+            ),
             decoration: BoxDecoration(
               color: const Color(0xFF3A3150),
               borderRadius: BorderRadius.circular(20),
@@ -768,27 +820,33 @@ class ProfileScreen extends StatelessWidget {
           onTap: onBookingsTap,
         ),
         if (profile.isUser || profile.isOrganizer)
-  ProfileOption(
-    icon: Icons.event_available_outlined,
-    title: profile.isOrganizer
-        ? 'Organizer dashboard'
-        : 'Organizer application',
-    onTap: onOrganizerTap,
-  ),
+          ProfileOption(
+            icon: Icons.event_available_outlined,
+            title: profile.isOrganizer
+                ? 'Organizer dashboard'
+                : 'Organizer application',
+            onTap: onOrganizerTap,
+          ),
         if (profile.isAdmin)
           ProfileOption(
             icon: Icons.admin_panel_settings_outlined,
             title: 'Admin dashboard',
             onTap: onAdminTap,
           ),
-        const ProfileOption(
+        ProfileOption(
           icon: Icons.person_outline,
           title: 'Personal information',
+          onTap: () => _openPersonalInformation(context),
         ),
-        const ProfileOption(icon: Icons.settings_outlined, title: 'Settings'),
-        const ProfileOption(
+        ProfileOption(
+          icon: Icons.settings_outlined,
+          title: 'Settings',
+          onTap: () => _openSettings(context),
+        ),
+        ProfileOption(
           icon: Icons.help_outline,
           title: 'Help and support',
+          onTap: () => _openHelpSupport(context),
         ),
         const SizedBox(height: 25),
         ProfileOption(
@@ -800,6 +858,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
+
 
 // REUSABLE PROFILE OPTION
 

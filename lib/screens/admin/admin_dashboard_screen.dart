@@ -3,7 +3,6 @@ import 'admin_organizer_screen.dart';
 import '../../models/app_profile.dart';
 import '../../services/admin_event_service.dart';
 import 'admin_event_form_screen.dart';
-import 'admin_organizer_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final AppProfile profile;

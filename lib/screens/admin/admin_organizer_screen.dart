@@ -193,110 +193,69 @@ By selecting "Accept and sign" in the Eventra application, the organizer confirm
     );
   }
 
-  Future<void> _issueLicense(
-    Map<String, dynamic> application,
-  ) async {
-    final applicationId = application['id'].toString();
-    final organizerId = application['applicant_id'].toString();
+  
+Future<void> _issueLicense(
+  Map<String, dynamic> application,
+) async {
+  final applicationId = application['id'].toString();
 
-    final daysController = TextEditingController(text: '365');
+  final daysController = TextEditingController(text: '365');
 
-    final days = await showDialog<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Issue organizer license'),
-        content: TextField(
-          controller: daysController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'License duration (days)',
-            border: OutlineInputBorder(),
-          ),
+  final days = await showDialog<int>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Issue organizer license'),
+      content: TextField(
+        controller: daysController,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: 'License duration (days)',
+          border: OutlineInputBorder(),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = int.tryParse(daysController.text.trim());
-              if (value != null && value > 0 && value <= 3650) {
-                Navigator.pop(context, value);
-              }
-            },
-            child: const Text('Issue license'),
-          ),
-        ],
       ),
-    );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final value = int.tryParse(daysController.text.trim());
+            if (value != null && value > 0 && value <= 3650) {
+              Navigator.pop(context, value);
+            }
+          },
+          child: const Text('Issue license'),
+        ),
+      ],
+    ),
+  );
 
-    daysController.dispose();
+  daysController.dispose();
 
-    if (days == null) return;
+  if (days == null) return;
 
-    await _runAction(
-      applicationId,
-      () async {
-        final contract = await _client
-            .from('organizer_contracts')
-            .select('id, status, signed_by')
-            .eq('application_id', applicationId)
-            .eq('organizer_id', organizerId)
-            .order('created_at', ascending: false)
-            .limit(1)
-            .maybeSingle();
+  await _runAction(
+    applicationId,
+    () async {
+      final adminId = AuthService.currentUser?.id;
 
-        if (contract == null ||
-            contract['status'] != 'signed' ||
-            contract['signed_by'] != organizerId) {
-          throw Exception(
-            'The organizer must sign the contract before a license can be issued.',
-          );
-        }
+      if (adminId == null) {
+        throw Exception('Admin session expired.');
+      }
 
-        final now = DateTime.now().toUtc();
-        final expiry = now.add(Duration(days: days));
+      await _client.rpc(
+        'issue_eventra_organizer_license',
+        params: {
+          'p_application_id': applicationId,
+          'p_duration_days': days,
+        },
+      );
+    },
+    'Organizer license issued successfully.',
+  );
+}
 
-        final oldLicenses = await _client
-            .from('organizer_licenses')
-            .select('id, expires_at, status')
-            .eq('organizer_id', organizerId)
-            .eq('status', 'active');
-
-        for (final old in oldLicenses) {
-          final oldExpiry = DateTime.tryParse(
-            old['expires_at'].toString(),
-          );
-
-          if (oldExpiry != null && !oldExpiry.isAfter(now)) {
-            await _client.from('organizer_licenses').update({
-              'status': 'expired',
-            }).eq('id', old['id']);
-          } else {
-            throw Exception(
-              'This organizer already has a valid active license.',
-            );
-          }
-        }
-
-        final adminId = AuthService.currentUser?.id;
-        if (adminId == null) {
-          throw Exception('Admin session expired.');
-        }
-
-        await _client.from('organizer_licenses').insert({
-          'organizer_id': organizerId,
-          'application_id': applicationId,
-          'status': 'active',
-          'starts_at': now.toIso8601String(),
-          'expires_at': expiry.toIso8601String(),
-          'granted_by': adminId,
-        });
-      },
-      'Organizer license issued successfully.',
-    );
-  }
 
   Future<void> _viewDocument(String? path) async {
     if (path == null || path.isEmpty) {
